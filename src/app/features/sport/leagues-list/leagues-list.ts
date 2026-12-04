@@ -19,22 +19,33 @@ export class LeaguesList implements OnInit {
   page = signal<PageRes<LeagueRow> | null>(null);
   loading = signal(false);
   error = signal('');
+  keyword = signal('');
   size = 10;
 
   ngOnInit(): void {
     this.load(0);
   }
 
+  search(value: string): void {
+    this.keyword.set(value.trim());
+    this.load(0); // tìm mới thì quay về trang đầu
+  }
+
+  clear(input: HTMLInputElement): void {
+    input.value = '';
+    this.search('');
+  }
+
   load(index: number): void {
     this.loading.set(true);
     this.error.set('');
-    this.sport.leagues(index, this.size).subscribe({
+    this.sport.leagues(index, this.size, this.keyword()).subscribe({
       next: (p) => {
         this.page.set(p);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set('Không tải được danh sách leagues');
+      error: (e) => {
+        this.error.set(e.error?.message ?? 'Không tải được danh sách leagues');
         this.loading.set(false);
       },
     });
@@ -47,6 +58,6 @@ export class LeaguesList implements OnInit {
   }
 
   export(): void {
-    this.sport.exportLeagues();
+    this.sport.exportLeagues(this.keyword()); // export đúng theo bộ lọc đang áp dụng
   }
 }

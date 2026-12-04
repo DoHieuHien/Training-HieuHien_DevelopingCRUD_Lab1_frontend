@@ -1,3 +1,15 @@
-.actions { display: flex; gap: 8px; }
-.panel { margin-top: 12px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.panel p { width: 100%; margin: 0; }
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.panel {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

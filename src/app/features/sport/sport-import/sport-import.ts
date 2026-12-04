@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ImportResult, LeagueOption, Sport } from '../sport';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-sport-import',
@@ -24,6 +25,9 @@ export class SportImport implements OnInit {
   lastImported = signal<{ shortcut: string; season: string } | null>(null);
 
   hasLeagues = computed(() => this.options().length > 0);
+
+  loadingEs = signal(false);
+  busy = computed(() => this.loadingLeagues() || this.loadingMatches() || this.loadingEs());
 
   shortcuts = computed(() => {
     const map = new Map<string, string>();
@@ -58,7 +62,7 @@ export class SportImport implements OnInit {
     });
   }
 
-  // ---------- Import Leagues: bấm là gọi API ----------
+  //Mongo
   importLeagues(): void {
     this.loadingLeagues.set(true);
     this.message.set('');
@@ -73,7 +77,6 @@ export class SportImport implements OnInit {
     });
   }
 
-  // ---------- Import Match: bấm để hiện select, chọn mùa xong là gọi API ----------
   openPanel(): void {
     this.message.set('');
     this.lastImported.set(null);
@@ -93,7 +96,7 @@ export class SportImport implements OnInit {
 
   onSeasonChange(season: string): void {
     this.selectedSeason.set(season);
-    if (season) this.importMatches(); // chọn xong là gọi luôn
+    if (season) this.importMatches();
   }
 
   private importMatches(): void {
@@ -111,8 +114,29 @@ export class SportImport implements OnInit {
       },
       error: (e) => {
         this.fail(e, this.loadingMatches);
-        this.selectedSeason.set(''); // để người dùng chọn lại cùng mùa đó vẫn kích hoạt được
+        this.selectedSeason.set('');
       },
+    });
+  }
+  // Elasticsearch
+  importLeagueToEs(): void {
+    this.runEs(this.sport.importLeaguesToEs(), 'Import leagues to Elasticsearch success.');
+  }
+
+  importMatchesToEs(): void {
+    this.runEs(this.sport.importMatchesToEs(), 'Import matches to Elasticsearch success.');
+  }
+
+  private runEs(call: Observable<ImportResult>, title: string): void {
+    this.loadingEs.set(true);
+    this.message.set('');
+    this.lastImported.set(null);
+    call.subscribe({
+      next: (r) => {
+        this.loadingEs.set(false);
+        this.show(false, this.format(title, r));
+      },
+      error: (e) => this.fail(e, this.loadingEs),
     });
   }
 

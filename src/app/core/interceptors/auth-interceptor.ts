@@ -14,7 +14,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(authReq).pipe(
     catchError((err :HttpErrorResponse) => {
       const isLoginCall = req.url.includes('/auth/login');
-      if (err.status === 401 && isLoginCall){
+      if (err.status === 401 && !isLoginCall){
         tokenService.clear();
         router.navigate(['/login']);
       } else if (err.status === 403){

@@ -1,42 +1,61 @@
-<h3>Import dữ liệu từ OpenLigaDB</h3>
+<h3>Import dữ liệu từ OpenLigaDB vào MongoDB</h3>
 
 <div class="actions">
-  <button (click)="importLeagues()" [disabled]="loadingLeagues() || loadingMatches()">
+  <button (click)="importLeagues()" [disabled]="busy()">
     {{ loadingLeagues() ? 'Đang import...' : 'Import Leagues' }}
   </button>
 
   @if (hasLeagues()) {
-    <button (click)="openPanel()" [disabled]="panelOpen() || loadingLeagues() || loadingMatches()">
-      Import Match
-    </button>
+    <button (click)="openPanel()" [disabled]="panelOpen() || busy()">Import Match</button>
   }
 </div>
 
 @if (panelOpen()) {
   <div class="panel">
-    <select [ngModel]="selectedShortcut()" (ngModelChange)="onShortcutChange($event)"
-            [disabled]="loadingMatches()">
+    <select
+      [ngModel]="selectedShortcut()"
+      (ngModelChange)="onShortcutChange($event)"
+      [disabled]="loadingMatches()"
+    >
       <option value="">-- Chọn giải (leagueShortcut) --</option>
       @for (s of shortcuts(); track s.shortcut) {
         <option [value]="s.shortcut">{{ s.shortcut }} - {{ s.name }}</option>
       }
     </select>
 
-    <select [ngModel]="selectedSeason()" (ngModelChange)="onSeasonChange($event)"
-            [disabled]="!selectedShortcut() || loadingMatches()">
+    <select
+      [ngModel]="selectedSeason()"
+      (ngModelChange)="onSeasonChange($event)"
+      [disabled]="!selectedShortcut() || loadingMatches()"
+    >
       <option value="">-- Chọn mùa (leagueSeason) --</option>
       @for (y of seasons(); track y) {
         <option [value]="y">{{ y }}</option>
       }
     </select>
 
-    @if (loadingMatches()) { <span>Đang import matches...</span> }
+    @if (loadingMatches()) {
+      <span>Đang import matches...</span>
+    }
     <button (click)="closePanel()" [disabled]="loadingMatches()">Hủy</button>
   </div>
 }
 
+<h3 style="margin-top: 24px">Đồng bộ từ MongoDB lên Elasticsearch</h3>
+
+<div class="actions">
+  <button (click)="importLeagueToEs()" [disabled]="busy()">
+    {{ loadingEs() ? 'Đang xử lý...' : 'Import leagues to Elasticsearch' }}
+  </button>
+  <button (click)="importMatchesToEs()" [disabled]="busy()">
+    {{ loadingEs() ? 'Đang xử lý...' : 'Import matches to Elasticsearch' }}
+  </button>
+</div>
+
 @if (message()) {
-  <p [style.color]="isError() ? '#dc2626' : '#16a34a'"><b>{{ message() }}</b></p>
+  <p [style.color]="isError() ? '#dc2626' : '#16a34a'">
+    <b>{{ message() }}</b>
+  </p>
 }
 
 @if (lastImported(); as li) {

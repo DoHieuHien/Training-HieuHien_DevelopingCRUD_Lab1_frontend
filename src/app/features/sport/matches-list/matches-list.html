@@ -1,21 +1,52 @@
 <div class="toolbar">
   <h2>
     Matches
-    @if (shortcut()) { <small>({{ shortcut() }} - {{ season() }})</small> }
+    @if (shortcut()) {
+      <small>({{ shortcut() }} - {{ season() }})</small>
+    }
   </h2>
   <button *appHasRole="exportRoles" (click)="export()">Export Excel</button>
 </div>
 
-<a routerLink="/leagues">← Quay lại Leagues</a>
+<div class="links">
+  <a routerLink="/leagues">← Quay lại Leagues</a>
+  @if (shortcut()) {
+    <a routerLink="/matches">Bỏ lọc giải, xem tất cả matches</a>
+  }
+</div>
 
-@if (loading()) { <p>Đang tải...</p> }
-@if (error()) { <p style="color:#dc2626">{{ error() }}</p> }
+<div class="search">
+  <input
+    #kw
+    [value]="keyword()"
+    placeholder="Tìm theo tên đội, giải, vòng..."
+    (keyup.enter)="search(kw.value)"
+  />
+  <button (click)="search(kw.value)" [disabled]="loading()">Tìm</button>
+  @if (keyword()) {
+    <button (click)="clear(kw)" [disabled]="loading()">Xóa từ khóa</button>
+  }
+</div>
+
+@if (loading()) {
+  <p>Đang tải...</p>
+}
+@if (error()) {
+  <p style="color: #dc2626">{{ error() }}</p>
+}
 
 @if (page(); as p) {
-  <div class="table-wrapper">
   <table border="1" cellpadding="6" cellspacing="0" width="100%">
     <thead>
-    <tr><th>Thời gian</th><th>Giải</th><th>Vòng</th><th>Đội 1</th><th>Tỉ số</th><th>Đội 2</th><th>Trạng thái</th></tr>
+    <tr>
+      <th>Thời gian</th>
+      <th>Giải</th>
+      <th>Vòng</th>
+      <th>Đội 1</th>
+      <th>Tỉ số</th>
+      <th>Đội 2</th>
+      <th>Trạng thái</th>
+    </tr>
     </thead>
     <tbody>
       @for (m of p.content; track m.matchId) {
@@ -29,14 +60,25 @@
           <td>{{ m.finished ? 'Đã kết thúc' : 'Chưa kết thúc' }}</td>
         </tr>
       } @empty {
-        <tr><td colspan="7">Chưa có trận đấu. Hãy Import Match ở màn hình Import Data.</td></tr>
+        <tr>
+          <td colspan="7">
+            @if (keyword()) {
+              Không tìm thấy trận nào khớp "{{ keyword() }}".
+            } @else if (shortcut()) {
+              Chưa có matches của {{ shortcut() }} {{ season() }} trong Elasticsearch.
+                Hãy import matches vào Elasticsearch ở màn hình Import Data.
+            } @else {
+              Chưa có dữ liệu. Hãy import matches vào Elasticsearch ở màn hình Import Data.
+            }
+          </td>
+        </tr>
       }
     </tbody>
   </table>
-  </div>
+
   <div class="pager">
-    <button (click)="load(p.page - 1)" [disabled]="p.page === 0">Trước</button>
+    <button (click)="load(p.page - 1)" [disabled]="p.page === 0 || loading()">Trước</button>
     <span>Trang {{ p.page + 1 }} / {{ p.totalPages || 1 }} ({{ p.totalElements }} bản ghi)</span>
-    <button (click)="load(p.page + 1)" [disabled]="p.page + 1 >= p.totalPages">Sau</button>
+    <button (click)="load(p.page + 1)" [disabled]="p.page + 1 >= p.totalPages || loading()">Sau</button>
   </div>
 }

@@ -44,6 +44,7 @@ export class Sport {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/sport`;
 
+  //Mongo
   importLeagues(): Observable<ImportResult> {
     return this.http.post<ImportResult>(`${this.base}/leagues/import`, null);
   }
@@ -55,37 +56,53 @@ export class Sport {
     return this.http.post<ImportResult>(`${this.base}/matches/import`, null, { params });
   }
 
+  //Es
+  importLeaguesToEs(): Observable<ImportResult> {
+    return this.http.post<ImportResult>(`${this.base}/elasticsearch/leagues/import`, null);
+  }
+
+  importMatchesToEs(): Observable<ImportResult> {
+    return this.http.post<ImportResult>(`${this.base}/elasticsearch/matches/import`, null);
+  }
+
   leagueOptions(): Observable<LeagueOption[]> {
     return this.http.get<LeagueOption[]>(`${this.base}/leagues/options`);
   }
 
-  leagues(page: number, size: number): Observable<PageRes<LeagueRow>> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  leagues(page: number, size: number, keyword = ''): Observable<PageRes<LeagueRow>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (keyword) params = params.set('keyword', keyword);
     return this.http.get<PageRes<LeagueRow>>(`${this.base}/leagues`, { params });
   }
 
   matches(
     shortcut: string | null,
     season: string | null,
+    keyword: string,
     page: number,
     size: number,
   ): Observable<PageRes<MatchRow>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (shortcut && season)
       params = params.set('leagueShortcut', shortcut).set('leagueSeason', season);
+    if (keyword) params = params.set('keyword', keyword);
     return this.http.get<PageRes<MatchRow>>(`${this.base}/matches`, { params });
   }
 
-  exportLeagues(): void {
+  //export
+  exportLeagues(keyword = ''): void {
+    let params = new HttpParams();
+    if (keyword) params = params.set('keyword', keyword);
     this.http
-      .get(`${this.base}/leagues/export`, { responseType: 'blob' })
+      .get(`${this.base}/leagues/export`, { params, responseType: 'blob' })
       .subscribe((b) => this.save(b, 'leagues.xlsx'));
   }
 
-  exportMatches(shortcut: string | null, season: string | null): void {
+  exportMatches(shortcut: string | null, season: string | null, keyword = ''): void {
     let params = new HttpParams();
     if (shortcut && season)
       params = params.set('leagueShortcut', shortcut).set('leagueSeason', season);
+    if (keyword) params = params.set('keyword', keyword);
     this.http
       .get(`${this.base}/matches/export`, { params, responseType: 'blob' })
       .subscribe((b) => this.save(b, 'matches.xlsx'));
